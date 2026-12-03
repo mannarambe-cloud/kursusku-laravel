@@ -4,22 +4,24 @@ namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 
 class User extends Authenticatable
 {
-    use Notifiable;
+    use HasFactory, Notifiable;
 
     protected $fillable = [
         'name',
         'username',
         'email',
         'password',
+        'phone',
+        'position',
+        'institution',
+        'address',
         'role',
         'status',
-        'phone',
-        'jabatan',
-        'instansi',
-        'alamat',
         'last_login_at',
     ];
 
@@ -40,5 +42,10 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isOperator(): bool
+    {
+        return $this->role === 'operator';
     }
 }

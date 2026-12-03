@@ -9,7 +9,9 @@ use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
-    // HALAMAN PROFIL
+    // =====================================
+    // MENAMPILKAN HALAMAN PROFIL
+    // =====================================
     public function index()
     {
         return view('profile.show', [
@@ -17,62 +19,100 @@ class ProfileController extends Controller
         ]);
     }
 
-    // UPDATE PROFIL
+
+    // =====================================
+    // MEMPERBARUI IDENTITAS DAN KONTAK
+    // =====================================
     public function update(Request $request)
     {
         $user = $request->user();
 
+        // Validasi data profil
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+
+            'name' => [
+                'required',
+                'string',
+                'max:255'
+            ],
+
             'email' => [
                 'required',
                 'email',
-                Rule::unique('users')->ignore($user->id)
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id)
             ],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'jabatan' => ['nullable', 'string', 'max:255'],
-            'instansi' => ['nullable', 'string', 'max:255'],
-            'alamat' => ['nullable', 'string'],
+
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20'
+            ],
+
+            'jabatan' => [
+                'nullable',
+                'string',
+                'max:255'
+            ],
+
+            'instansi' => [
+                'nullable',
+                'string',
+                'max:255'
+            ],
+
+            'alamat' => [
+                'nullable',
+                'string'
+            ],
+
         ]);
 
-        $user->update($data);
+        // Simpan data profil
+        // forceFill digunakan agar tidak terhalang
+        // pengaturan mass assignment pada model User.
+        $user->forceFill($data);
+        $user->save();
 
-        return back()->with(
-            'success',
-            'Profil berhasil diperbarui.'
-        );
+        return redirect()
+            ->route('profile.index')
+            ->with('success', 'Profil berhasil diperbarui.');
     }
 
-    // UPDATE PASSWORD
+
+    // =====================================
+    // MEMPERBARUI PASSWORD
+    // =====================================
     public function updatePassword(Request $request)
     {
-        $request->validateWithBag('password', [
-            'current_password' => ['required'],
+        $user = $request->user();
+
+        // Validasi password
+        $data = $request->validateWithBag('password', [
+
+            'current_password' => [
+                'required',
+                'current_password'
+            ],
+
             'password' => [
                 'required',
                 'confirmed',
-                Password::min(8)->mixedCase()->numbers()->symbols()
+                'different:current_password',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols()
             ],
+
         ]);
 
-        $user = $request->user();
+        // Simpan password baru dalam bentuk hash
+        $user->password = Hash::make($data['password']);
+        $user->save();
 
-        if (!Hash::check(
-            $request->current_password,
-            $user->password
-        )) {
-            return back()->withErrors([
-                'current_password' => 'Password saat ini salah.'
-            ], 'password');
-        }
-
-        $user->update([
-            'password' => $request->password
-        ]);
-
-        return back()->with(
-            'success',
-            'Password berhasil diganti.'
-        );
+        return redirect()
+            ->route('profile.index')
+            ->with('success', 'Password berhasil diganti.');
     }
 }

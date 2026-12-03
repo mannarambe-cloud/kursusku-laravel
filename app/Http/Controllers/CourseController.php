@@ -9,6 +9,19 @@ use Illuminate\Http\Request;
 
 class CourseController extends Controller
 {
+    /**
+     * Menentukan prefix route berdasarkan role.
+     */
+    private function routePrefix(): string
+    {
+        return auth()->user()->role === 'admin'
+            ? 'admin.'
+            : 'operator.';
+    }
+
+    /**
+     * Menampilkan daftar Course.
+     */
     public function index(Request $request)
     {
         $search = trim((string) $request->query('q'));
@@ -31,12 +44,10 @@ class CourseController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        // Jika permintaan AJAX (partial)
         if ($request->boolean('partial')) {
             return view('courses._results', compact('courses'));
         }
 
-        // Jika bukan AJAX, tampilkan halaman biasa
         return view('courses.index', compact(
             'courses',
             'search',
@@ -44,42 +55,72 @@ class CourseController extends Controller
         ));
     }
 
+    /**
+     * Form tambah Course.
+     */
     public function create()
     {
         return view('courses.create');
     }
 
+    /**
+     * Menyimpan Course baru.
+     */
     public function store(StoreCourseRequest $request)
     {
         Course::create($request->validated());
 
-        return to_route('courses.index')
-            ->with('success', 'Kursus berhasil ditambahkan.');
+        return to_route(
+            $this->routePrefix() . 'courses.index'
+        )->with('success', 'Kursus berhasil ditambahkan.');
     }
 
+    /**
+     * Menampilkan detail Course.
+     */
     public function show(Course $course)
     {
         return view('courses.show', compact('course'));
     }
 
+    /**
+     * Form edit Course.
+     */
     public function edit(Course $course)
     {
         return view('courses.edit', compact('course'));
     }
 
-    public function update(UpdateCourseRequest $request, Course $course)
-    {
+    /**
+     * Memperbarui Course.
+     */
+    public function update(
+        UpdateCourseRequest $request,
+        Course $course
+    ) {
         $course->update($request->validated());
 
-        return to_route('courses.show', $course)
-            ->with('success', 'Kursus berhasil diperbarui.');
+        return to_route(
+            $this->routePrefix() . 'courses.show',
+            $course
+        )->with('success', 'Kursus berhasil diperbarui.');
     }
 
+    /**
+     * Menghapus Course.
+     * Route ini hanya tersedia untuk Admin.
+     */
     public function destroy(Course $course)
     {
+        abort_unless(
+            auth()->user()->role === 'admin',
+            403,
+            'Operator tidak boleh menghapus Course.'
+        );
+
         $course->delete();
 
-        return to_route('courses.index')
+        return to_route('admin.courses.index')
             ->with('success', 'Kursus berhasil dihapus.');
     }
 }

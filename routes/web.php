@@ -1,100 +1,182 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\CourseController;
-use App\Http\Controllers\EnrollmentController;
-use App\Http\Controllers\ProfileController;
 
-// =====================================
-// HALAMAN UTAMA
-// =====================================
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\CourseController;
+use App\Http\Controllers\ParticipantController;
+use App\Http\Controllers\EnrollmentController;
+
+
+// ==================================================
+// 1. HALAMAN PUBLIK
+// ==================================================
 
 Route::get('/', [HomeController::class, 'index'])
     ->name('home');
 
-// =====================================
-// LOGIN DAN REGISTER
-// =====================================
+
+// ==================================================
+// 2. LOGIN ADMIN DAN OPERATOR
+// ==================================================
 
 Route::middleware('guest')->group(function () {
 
-    // HALAMAN LOGIN
-    Route::get('/login', [AuthController::class, 'showLogin'])
+    Route::get('/admin/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
-    // PROSES LOGIN
-    Route::post('/login', [AuthController::class, 'login'])
+    Route::post('/admin/login', [AuthController::class, 'login'])
         ->name('login.process');
 
-    // HALAMAN REGISTER
-    Route::get('/register', [AuthController::class, 'showRegister'])
-        ->name('register');
+    Route::get('/forgot-password', function () {
+        return view('auth.forgot-password');
+    })->name('password.request');
 
-    // PROSES REGISTER
-    Route::post('/register', [AuthController::class, 'register'])
-        ->name('register.process');
-
-    // LUPA PASSWORD
-    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])
-        ->name('password.request');
-
-    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])
-        ->name('password.email');
-
-    // RESET PASSWORD
-    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])
-        ->name('password.reset');
-
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])
-        ->name('password.update');
 });
 
-// =====================================
-// HALAMAN SETELAH LOGIN
-// =====================================
+
+// ==================================================
+// 3. PENDAFTARAN VISITOR TANPA LOGIN
+// ==================================================
+
+Route::get('/daftar', [EnrollmentController::class, 'create'])
+    ->name('enrollments.create');
+
+Route::post('/daftar', [EnrollmentController::class, 'store'])
+    ->name('enrollments.store');
+
+
+// ==================================================
+// 4. SEMUA PENGGUNA YANG SUDAH LOGIN
+// ==================================================
 
 Route::middleware('auth')->group(function () {
 
-    // DASHBOARD
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
+    // ----------------------------------------------
+    // PROFIL PENGGUNA
+    // ----------------------------------------------
 
+    Route::get('/profil', [ProfileController::class, 'index'])
+        ->name('profile.index');
+
+    Route::put('/profil', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
+        ->name('profile.password');
+
+
+    // ----------------------------------------------
     // LOGOUT
+    // ----------------------------------------------
+
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
-    // =================================
-    // PROFIL PENGGUNA
-    // =================================
 
-    Route::get('/profile', [ProfileController::class, 'index'])
-        ->name('profile.index');
+    // ==================================================
+    // 5. DASHBOARD ADMIN DAN OPERATOR
+    // ==================================================
 
-    Route::put('/profile', [ProfileController::class, 'update'])
-        ->name('profile.update');
+    Route::middleware('role:admin,operator')->group(function () {
 
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
-        ->name('profile.password');
+        // ------------------------------------------
+        // DASHBOARD
+        // ------------------------------------------
 
-    // =================================
-    // DATA KURSUS
-    // =================================
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->name('dashboard');
 
-    Route::resource('courses', CourseController::class);
 
-    // =================================
-    // PENDAFTARAN KURSUS
-    // =================================
+        // ------------------------------------------
+        // KELOLA COURSE
+        // ADMIN DAN OPERATOR
+        // ------------------------------------------
 
-    Route::get('/pendaftaran', [EnrollmentController::class, 'create'])
-        ->name('enrollments.create');
+        // Menampilkan semua course
+        Route::get('/courses', [CourseController::class, 'index'])
+            ->name('courses.index');
 
-    Route::post('/enrollments', [EnrollmentController::class, 'store'])
-        ->name('enrollments.store');
+        // Form tambah course
+        Route::get('/courses/create', [CourseController::class, 'create'])
+            ->name('courses.create');
 
-    Route::get('/enrollments', [EnrollmentController::class, 'index'])
-        ->name('enrollments.index');
+        // Menyimpan course baru
+        Route::post('/courses', [CourseController::class, 'store'])
+            ->name('courses.store');
+
+        // Menampilkan detail course
+        Route::get('/courses/{course}', [CourseController::class, 'show'])
+            ->name('courses.show');
+
+        // Form edit course
+        Route::get('/courses/{course}/edit', [CourseController::class, 'edit'])
+            ->name('courses.edit');
+
+        // Memperbarui course
+        Route::put('/courses/{course}', [CourseController::class, 'update'])
+            ->name('courses.update');
+
+
+        // ------------------------------------------
+        // KELOLA PARTICIPANTS
+        // ADMIN DAN OPERATOR
+        // ------------------------------------------
+
+        Route::resource('participants', ParticipantController::class)
+            ->except(['destroy']);
+
+
+        // ------------------------------------------
+        // KELOLA ENROLLMENTS
+        // ADMIN DAN OPERATOR
+        // ------------------------------------------
+
+        Route::get('/enrollments', [EnrollmentController::class, 'index'])
+            ->name('enrollments.index');
+
+        Route::get('/enrollments/create', [EnrollmentController::class, 'createAdmin'])
+            ->name('enrollments.admin.create');
+
+        Route::post('/enrollments/admin', [EnrollmentController::class, 'storeAdmin'])
+            ->name('enrollments.admin.store');
+
+    });
+
+
+    // ==================================================
+    // 6. KHUSUS ADMIN
+    // ==================================================
+
+    Route::middleware('role:admin')->group(function () {
+
+        // ------------------------------------------
+        // HAPUS COURSE
+        // ------------------------------------------
+
+        Route::delete('/courses/{course}', [CourseController::class, 'destroy'])
+            ->name('courses.destroy');
+
+
+        // ------------------------------------------
+        // HAPUS PARTICIPANT
+        // ------------------------------------------
+
+        Route::delete('/participants/{participant}', [ParticipantController::class, 'destroy'])
+            ->name('participants.destroy');
+
+
+        // ------------------------------------------
+        // HAPUS ENROLLMENT
+        // ------------------------------------------
+
+        Route::delete('/enrollments/{enrollment}', [EnrollmentController::class, 'destroy'])
+            ->name('enrollments.destroy');
+
+
+    });
+
 });

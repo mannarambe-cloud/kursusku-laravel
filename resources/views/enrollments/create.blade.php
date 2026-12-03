@@ -1,274 +1,321 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tambah Enrollment</title>
+php
+@extends('layouts.app')
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', sans-serif;
+@section('title', 'Daftar Course')
+
+@section('content')
+
+<style>
+    .registration-page {
+        min-height: 85vh;
+        padding: 45px 15px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .registration-card {
+        max-width: 750px;
+        margin: auto;
+        padding: 35px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 15px 40px rgba(0,0,0,.2);
+    }
+
+    .registration-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .registration-icon {
+        width: 75px;
+        height: 75px;
+        margin: 0 auto 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eeeaff;
+        border-radius: 20px;
+        font-size: 35px;
+    }
+
+    .registration-header h2 {
+        color: #312e81;
+        font-weight: bold;
+    }
+
+    .registration-header p {
+        color: #888;
+    }
+
+    .registration-card .form-label {
+        font-weight: 600;
+        color: #333;
+    }
+
+    .registration-card .form-control,
+    .registration-card .form-select {
+        padding: 13px;
+        border-radius: 10px;
+    }
+
+    .registration-card .form-control:focus,
+    .registration-card .form-select:focus {
+        border-color: #764ba2;
+        box-shadow: 0 0 5px rgba(118,75,162,.2);
+    }
+
+    .btn-registration {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        font-weight: bold;
+        transition: .3s;
+    }
+
+    .btn-registration:hover {
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .btn-registration:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    @media(max-width: 576px) {
+        .registration-card {
+            padding: 23px 18px;
         }
+    }
+</style>
 
-        body {
-            min-height: 100vh;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 25px;
-        }
+<div class="registration-page">
 
-        .container {
-            width: 100%;
-            max-width: 650px;
-            background: white;
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
-        }
+    <div class="registration-card">
 
-        .header {
-            text-align: center;
-            margin-bottom: 35px;
-        }
+        <!-- HEADER -->
+        <div class="registration-header">
 
-        .icon {
-            width: 85px;
-            height: 85px;
-            background: #eeeaff;
-            border-radius: 22px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 38px;
-            margin: 0 auto 18px;
-        }
+            <div class="registration-icon">
+                📚
+            </div>
 
-        h1 {
-            color: #312e81;
-            font-size: 30px;
-            margin-bottom: 10px;
-        }
+            <p class="fw-bold text-success">
+                PUBLIC REGISTRATION
+            </p>
 
-        .header p {
-            color: #888;
-            font-size: 15px;
-        }
+            <h2>Daftar Course KursusKu</h2>
 
-        .form-group {
-            margin-bottom: 25px;
-        }
+            <p>
+                Pilih course yang masih open,
+                lalu lengkapi data diri kamu.
+            </p>
 
-        label {
-            display: block;
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 10px;
-            font-size: 17px;
-        }
+        </div>
 
-        select {
-            width: 100%;
-            padding: 16px;
-            border: 1px solid #ddd;
-            border-radius: 12px;
-            font-size: 15px;
-            outline: none;
-            background: #fafafa;
-            cursor: pointer;
-        }
+        <!-- PESAN BERHASIL -->
+        @if(session('success'))
+            <div class="alert alert-success">
+                {{ session('success') }}
+            </div>
+        @endif
 
-        select:focus {
-            border-color: #764ba2;
-            box-shadow: 0 0 5px rgba(118,75,162,0.2);
-        }
+        <!-- PESAN ERROR -->
+        @if($errors->any())
+            <div class="alert alert-danger">
+                <strong>Pendaftaran belum berhasil!</strong>
 
-        .btn {
-            width: 100%;
-            padding: 17px;
-            border: none;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.3s;
-        }
+                <ul class="mb-0 mt-2">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 7px 15px rgba(102,126,234,0.3);
-        }
+        <!-- FORM PENDAFTARAN -->
+        <form action="{{ route('enrollments.store') }}"
+              method="POST"
+              enctype="multipart/form-data">
 
-        .back {
-            display: block;
-            text-align: center;
-            margin-top: 25px;
-            color: #764ba2;
-            text-decoration: none;
-            font-size: 15px;
-        }
+            @csrf
 
-        .back:hover {
-            text-decoration: underline;
-        }
+            <!-- COURSE -->
+            <div class="mb-3">
 
-        .error {
-            color: #dc2626;
-            font-size: 13px;
-            margin-top: 7px;
-        }
+                <label for="course_id" class="form-label">
+                    📖 Pilih Course *
+                </label>
 
-        .alert {
-            background: #fee2e2;
-            color: #b91c1c;
-            padding: 13px;
-            border-radius: 10px;
-            margin-bottom: 22px;
-            font-size: 14px;
-        }
+                <select name="course_id"
+                        id="course_id"
+                        class="form-select @error('course_id') is-invalid @enderror"
+                        required>
 
-        .notice {
-            background: #fff7ed;
-            color: #c2410c;
-            padding: 13px;
-            border-radius: 10px;
-            margin-top: 10px;
-            font-size: 13px;
-        }
+                    <option value="">
+                        -- Pilih Course --
+                    </option>
 
-        @media(max-width: 500px) {
-            .container {
-                padding: 25px 20px;
-            }
+                    @foreach($courses as $course)
+                        <option value="{{ $course->id }}"
+                            @selected(old('course_id') == $course->id)>
 
-            h1 {
-                font-size: 24px;
-            }
-        }
-    </style>
-</head>
+                            {{ $course->code }} - {{ $course->name }}
 
-<body>
+                        </option>
+                    @endforeach
 
-<div class="container">
+                </select>
 
-    <!-- Header -->
-    <div class="header">
-        <div class="icon">📚</div>
+                @error('course_id')
+                    <small class="text-danger">
+                        {{ $message }}
+                    </small>
+                @enderror
 
-        <h1>Tambah Enrollment</h1>
+                @if($courses->isEmpty())
+                    <div class="alert alert-warning mt-2">
+                        Belum ada course yang tersedia.
+                        Silakan coba kembali nanti.
+                    </div>
+                @endif
 
-        <p>
-            Silakan pilih participant dan course
-            yang ingin didaftarkan.
-        </p>
+            </div>
+
+            <!-- NAMA -->
+            <div class="mb-3">
+
+                <label for="name" class="form-label">
+                    👤 Nama Lengkap *
+                </label>
+
+                <input type="text"
+                       name="name"
+                       id="name"
+                       class="form-control @error('name') is-invalid @enderror"
+                       placeholder="Masukkan nama lengkap"
+                       value="{{ old('name') }}"
+                       required>
+
+                @error('name')
+                    <small class="text-danger">
+                        {{ $message }}
+                    </small>
+                @enderror
+
+            </div>
+
+            <!-- EMAIL -->
+            <div class="mb-3">
+
+                <label for="email" class="form-label">
+                    ✉️ Email *
+                </label>
+
+                <input type="email"
+                       name="email"
+                       id="email"
+                       class="form-control @error('email') is-invalid @enderror"
+                       placeholder="contoh@email.com"
+                       value="{{ old('email') }}"
+                       required>
+
+                @error('email')
+                    <small class="text-danger">
+                        {{ $message }}
+                    </small>
+                @enderror
+
+            </div>
+
+            <!-- NOMOR HP -->
+            <div class="mb-3">
+
+                <label for="phone" class="form-label">
+                    📱 Nomor HP
+                </label>
+
+                <input type="text"
+                       name="phone"
+                       id="phone"
+                       class="form-control @error('phone') is-invalid @enderror"
+                       placeholder="Masukkan nomor HP"
+                       value="{{ old('phone') }}">
+
+                @error('phone')
+                    <small class="text-danger">
+                        {{ $message }}
+                    </small>
+                @enderror
+
+            </div>
+
+            <!-- FOTO PARTICIPANT -->
+            <div class="mb-3">
+
+                <label for="photo" class="form-label">
+                    🖼️ Foto Participant
+                </label>
+
+                <input type="file"
+                       name="photo"
+                       id="photo"
+                       class="form-control @error('photo') is-invalid @enderror"
+                       accept=".jpg,.jpeg,.png,.webp">
+
+                @error('photo')
+                    <small class="text-danger">
+                        {{ $message }}
+                    </small>
+                @enderror
+
+                <small class="text-muted">
+                    Format foto: JPG, JPEG, PNG, atau WEBP.
+                </small>
+
+            </div>
+
+            <!-- INFORMASI PENDAFTARAN -->
+            <div class="alert alert-light border">
+                <strong>Informasi Pendaftaran</strong>
+
+                <p class="mb-0 mt-1">
+                    Pendaftaran hanya menerima course dengan
+                    status <b>open</b>. Sistem akan memeriksa
+                    pendaftaran ganda agar participant tidak
+                    mendaftar course yang sama dua kali.
+                </p>
+            </div>
+
+            <!-- TOMBOL DAFTAR -->
+            <button type="submit"
+                    class="btn-registration"
+                    {{ $courses->isEmpty() ? 'disabled' : '' }}>
+
+                + Daftar Sekarang
+
+            </button>
+
+        </form>
+
+        <!-- KEMBALI KE BERANDA -->
+        <div class="text-center mt-4">
+
+            <a href="{{ route('home') }}"
+               class="text-decoration-none"
+               style="color:#764ba2">
+
+                ← Kembali ke Beranda
+
+            </a>
+
+        </div>
+
     </div>
-
-    <!-- Pesan Error -->
-    @if ($errors->any())
-        <div class="alert">
-            @foreach ($errors->all() as $error)
-                <div>{{ $error }}</div>
-            @endforeach
-        </div>
-    @endif
-
-    <!-- Form Enrollment -->
-    <form action="{{ route('enrollments.store') }}" method="POST">
-        @csrf
-
-        <!-- Participant -->
-        <div class="form-group">
-
-            <label for="participant_id">
-                👤 Participant
-            </label>
-
-            <select
-                name="participant_id"
-                id="participant_id"
-                required
-            >
-                <option value="">-- Pilih Participant --</option>
-
-                @foreach ($participants as $participant)
-                    <option
-                        value="{{ $participant->id }}"
-                        {{ old('participant_id') == $participant->id ? 'selected' : '' }}
-                    >
-                        {{ $participant->name }}
-                    </option>
-                @endforeach
-
-            </select>
-
-            @error('participant_id')
-                <div class="error">{{ $message }}</div>
-            @enderror
-
-        </div>
-
-        <!-- Course -->
-        <div class="form-group">
-
-            <label for="course_id">
-                📖 Course
-            </label>
-
-            <select
-                name="course_id"
-                id="course_id"
-                required
-            >
-                <option value="">-- Pilih Course --</option>
-
-                @foreach ($courses as $course)
-                    <option
-                        value="{{ $course->id }}"
-                        {{ old('course_id') == $course->id ? 'selected' : '' }}
-                    >
-                        {{ $course->name }}
-                    </option>
-                @endforeach
-
-            </select>
-
-            @if ($courses->isEmpty())
-                <div class="notice">
-                    Belum ada Course yang aktif.
-                    Silakan aktifkan Course terlebih dahulu.
-                </div>
-            @endif
-
-            @error('course_id')
-                <div class="error">{{ $message }}</div>
-            @enderror
-
-        </div>
-
-        <!-- Tombol Simpan -->
-        <button
-            type="submit"
-            class="btn"
-            {{ $courses->isEmpty() ? 'disabled' : '' }}
-        >
-            + Simpan Enrollment
-        </button>
-
-    </form>
-
-    <!-- Tombol Kembali -->
-    <a href="{{ route('enrollments.index') }}" class="back">
-        ← Kembali ke Daftar Enrollment
-    </a>
 
 </div>
 
-</body>
-</html>
+@endsection

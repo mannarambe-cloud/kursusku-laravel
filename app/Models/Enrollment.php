@@ -13,13 +13,21 @@ class Enrollment extends Model
         'status',
     ];
 
+    // Relasi Enrollment ke Participant
     public function participant(): BelongsTo
     {
-        return $this->belongsTo(Participant::class);
+        return $this->belongsTo(
+            Participant::class,
+            'participant_id'
+        );
     }
 
+    // Relasi Enrollment ke Course
     public function course(): BelongsTo
     {
-        return $this->belongsTo(Course::class);
+        return $this->belongsTo(
+            Course::class,
+            'course_id'
+        );
     }
 }

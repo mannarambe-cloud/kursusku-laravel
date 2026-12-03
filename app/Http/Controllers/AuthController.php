@@ -13,7 +13,7 @@ use Illuminate\Auth\Events\PasswordReset;
 class AuthController extends Controller
 {
     // =====================================
-    // MENAMPILKAN HALAMAN LOGIN
+    // 1. MENAMPILKAN HALAMAN LOGIN
     // =====================================
 
     public function showLogin()
@@ -21,8 +21,9 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+
     // =====================================
-    // MENAMPILKAN HALAMAN REGISTER
+    // 2. MENAMPILKAN HALAMAN REGISTER
     // =====================================
 
     public function showRegister()
@@ -30,8 +31,9 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
+
     // =====================================
-    // PROSES REGISTER
+    // 3. PROSES REGISTER
     // =====================================
 
     public function register(Request $request)
@@ -50,42 +52,48 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak sama.',
         ]);
 
-        // Membuat username otomatis dari email
-        $username = Str::before($request->email, '@');
+        // Membuat username dari email
+        $baseUsername = Str::before($request->email, '@');
 
-        // Memastikan username tidak duplikat
-        $baseUsername = $username;
+        $username = $baseUsername;
         $counter = 1;
 
+        // Memastikan username tidak duplikat
         while (User::where('username', $username)->exists()) {
             $username = $baseUsername . $counter;
             $counter++;
         }
 
-        // Menyimpan data pengguna
-        $user = User::create([
-            'name' => $request->name,
-            'username' => $username,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'status' => 'aktif',
-        ]);
+        // Membuat akun pengguna
+        $user = new User();
 
-        // Login otomatis setelah daftar
+        $user->name = $request->name;
+        $user->username = $username;
+        $user->email = $request->email;
+        $user->password = Hash::make($request->password);
+        $user->status = 'aktif';
+        $user->role = 'user';
+
+        $user->save();
+
+        // Login otomatis setelah register
         Auth::login($user);
 
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')
+        return redirect()
+            ->route('profile.index')
             ->with('success', 'Pendaftaran berhasil! Selamat datang di KursusKu.');
     }
 
+
     // =====================================
-    // PROSES LOGIN
+    // 4. PROSES LOGIN
     // =====================================
 
     public function login(Request $request)
     {
+        // Validasi input
         $request->validate([
             'login' => ['required', 'string'],
             'password' => ['required', 'string'],
@@ -96,27 +104,50 @@ class AuthController extends Controller
 
         $login = $request->input('login');
 
+        // Memeriksa apakah input berupa email atau username
         $field = filter_var($login, FILTER_VALIDATE_EMAIL)
             ? 'email'
             : 'username';
 
+        // Data untuk autentikasi
         $credentials = [
             $field => $login,
             'password' => $request->input('password'),
             'status' => 'aktif',
         ];
 
+        // Proses login
         if (Auth::attempt(
             $credentials,
             $request->boolean('remember')
         )) {
 
+            // Memperbarui session
             $request->session()->regenerate();
 
-            return redirect()->intended(route('dashboard'))
+            $user = Auth::user();
+
+            // ADMIN
+            if ($user->role === 'admin') {
+                return redirect()
+                    ->route('dashboard')
+                    ->with('success', 'Login berhasil! Selamat datang Admin KursusKu.');
+            }
+
+            // OPERATOR
+            if ($user->role === 'operator') {
+                return redirect()
+                    ->route('dashboard')
+                    ->with('success', 'Login berhasil! Selamat datang Operator KursusKu.');
+            }
+
+            // PENGGUNA BIASA
+            return redirect()
+                ->route('profile.index')
                 ->with('success', 'Login berhasil! Selamat datang di KursusKu.');
         }
 
+        // Jika login gagal
         return back()
             ->withErrors([
                 'login' => 'Username/email atau password salah, atau akun tidak aktif.',
@@ -124,8 +155,9 @@ class AuthController extends Controller
             ->onlyInput('login');
     }
 
+
     // =====================================
-    // LOGOUT
+    // 5. PROSES LOGOUT
     // =====================================
 
     public function logout(Request $request)
@@ -136,12 +168,14 @@ class AuthController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')
+        return redirect()
+            ->route('home')
             ->with('success', 'Kamu berhasil logout.');
     }
 
+
     // =====================================
-    // HALAMAN LUPA PASSWORD
+    // 6. HALAMAN LUPA PASSWORD
     // =====================================
 
     public function showForgotPassword()
@@ -149,14 +183,18 @@ class AuthController extends Controller
         return view('auth.forgot-password');
     }
 
+
     // =====================================
-    // KIRIM LINK RESET PASSWORD
+    // 7. MENGIRIM LINK RESET PASSWORD
     // =====================================
 
     public function sendResetLink(Request $request)
     {
         $request->validate([
             'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Email harus diisi.',
+            'email.email' => 'Format email tidak valid.',
         ]);
 
         $status = Password::sendResetLink(
@@ -175,8 +213,9 @@ class AuthController extends Controller
         ]);
     }
 
+
     // =====================================
-    // HALAMAN RESET PASSWORD
+    // 8. MENAMPILKAN HALAMAN RESET PASSWORD
     // =====================================
 
     public function showResetPassword(Request $request, $token)
@@ -187,8 +226,9 @@ class AuthController extends Controller
         ]);
     }
 
+
     // =====================================
-    // PROSES RESET PASSWORD
+    // 9. PROSES RESET PASSWORD
     // =====================================
 
     public function resetPassword(Request $request)
@@ -198,9 +238,15 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => [
                 'required',
-                'confirmed',
+                'string',
                 'min:8',
+                'confirmed',
             ],
+        ], [
+            'email.required' => 'Email harus diisi.',
+            'password.required' => 'Password baru harus diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak sama.',
         ]);
 
         $status = Password::reset(
@@ -223,7 +269,9 @@ class AuthController extends Controller
         );
 
         if ($status === Password::PASSWORD_RESET) {
-            return redirect()->route('login')
+
+            return redirect()
+                ->route('login')
                 ->with(
                     'success',
                     'Password berhasil diubah. Silakan login kembali.'

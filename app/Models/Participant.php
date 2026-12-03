@@ -12,12 +12,16 @@ class Participant extends Model
         'name',
         'email',
         'phone',
+        'photo',
     ];
 
     // Relasi Participant ke Enrollment
     public function enrollments(): HasMany
     {
-        return $this->hasMany(Enrollment::class, 'participant_id');
+        return $this->hasMany(
+            Enrollment::class,
+            'participant_id'
+        );
     }
 
     // Relasi Participant ke Course

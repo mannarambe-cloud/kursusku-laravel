@@ -5,7 +5,6 @@
 @section('content')
 
 <style>
-    /* Tampilan pagination */
     .course-pagination .pagination {
         justify-content: center;
         align-items: center;
@@ -35,13 +34,11 @@
         color: white;
     }
 
-    /* Halaman aktif */
     .course-pagination .page-item.active .page-link {
         background: #0d6efd;
         color: white;
     }
 
-    /* Tombol tidak aktif */
     .course-pagination .page-item.disabled .page-link {
         color: #aaa;
         background: #f5f5f5;
@@ -55,12 +52,12 @@
 
         <div>
             <h1 class="h3 mb-1">Daftar Kursus</h1>
-
             <p class="text-muted mb-0">
-                Data diambil dari MySQL melalui Eloquent.
+                Data kursus yang terdaftar di sistem KursusKu.
             </p>
         </div>
 
+        {{-- Route sesuai web.php --}}
         <a href="{{ route('courses.create') }}" class="btn btn-primary">
             + Tambah Kursus
         </a>
@@ -69,13 +66,26 @@
 
     {{-- Pesan sukses --}}
     @if (session('success'))
-        <div class="alert alert-success">
+        <div class="alert alert-success alert-dismissible fade show">
             {{ session('success') }}
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    @endif
+
+    {{-- Pesan error --}}
+    @if (session('error'))
+        <div class="alert alert-danger">
+            {{ session('error') }}
         </div>
     @endif
 
     {{-- Form pencarian dan filter --}}
-    <form method="GET"
+    <form id="course-filter-form"
+          method="GET"
           action="{{ route('courses.index') }}"
           class="row g-2 mb-3">
 
@@ -90,27 +100,25 @@
         </div>
 
         <div class="col-md-3">
-
             <select id="status-filter"
                     name="status"
                     class="form-select">
 
                 <option value="">Semua status</option>
 
-                <option value="open" @selected($status == 'open')>
+                <option value="open" @selected($status === 'open')>
                     Open
                 </option>
 
-                <option value="closed" @selected($status == 'closed')>
+                <option value="closed" @selected($status === 'closed')>
                     Closed
                 </option>
 
-                <option value="draft" @selected($status == 'draft')>
+                <option value="draft" @selected($status === 'draft')>
                     Draft
                 </option>
 
             </select>
-
         </div>
 
         <div class="col-md-3 d-flex gap-2">
@@ -128,134 +136,8 @@
 
     </form>
 
-    {{-- Bagian hasil kursus AJAX --}}
-    <div id="course-results">
-
-        <div class="card shadow-sm">
-
-            <div class="card-body p-0">
-
-                <div class="table-responsive">
-
-                    <table class="table table-striped table-hover mb-0">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th>Kode</th>
-                                <th>Nama</th>
-                                <th>Status</th>
-                                <th>Aksi</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            @forelse ($courses as $course)
-
-                                <tr>
-
-                                    <td>
-                                        {{ $course->code }}
-                                    </td>
-
-                                    <td>
-                                        {{ $course->name }}
-                                    </td>
-
-                                    <td>
-
-                                        @if ($course->status === 'open')
-
-                                            <span class="badge bg-success">
-                                                Open
-                                            </span>
-
-                                        @elseif ($course->status === 'closed')
-
-                                            <span class="badge bg-danger">
-                                                Closed
-                                            </span>
-
-                                        @else
-
-                                            <span class="badge bg-secondary">
-                                                {{ ucfirst($course->status) }}
-                                            </span>
-
-                                        @endif
-
-                                    </td>
-
-                                    <td>
-
-                                        <div class="d-flex gap-1 flex-wrap">
-
-                                            {{-- Detail --}}
-                                            <a href="{{ route('courses.show', $course) }}"
-                                               class="btn btn-sm btn-outline-primary">
-                                                Detail
-                                            </a>
-
-                                            {{-- Edit --}}
-                                            <a href="{{ route('courses.edit', $course) }}"
-                                               class="btn btn-sm btn-outline-warning">
-                                                Edit
-                                            </a>
-
-                                            {{-- Hapus --}}
-                                            <form method="POST"
-                                                  action="{{ route('courses.destroy', $course) }}"
-                                                  onsubmit="return confirm('Hapus kursus ini?')">
-
-                                                @csrf
-                                                @method('DELETE')
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-outline-danger">
-                                                    Hapus
-                                                </button>
-
-                                            </form>
-
-                                        </div>
-
-                                    </td>
-
-                                </tr>
-
-                            @empty
-
-                                <tr>
-
-                                    <td colspan="4"
-                                        class="text-center text-muted py-4">
-
-                                        Tidak ada kursus yang sesuai pencarian/filter.
-
-                                    </td>
-
-                                </tr>
-
-                            @endforelse
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-                {{-- Pagination --}}
-                <div class="course-pagination p-3">
-
-                    {{ $courses->withQueryString()->links('pagination::bootstrap-5') }}
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
+    {{-- Hasil kursus --}}
+    @include('courses._results', ['courses' => $courses])
 
 </div>
 
@@ -270,85 +152,89 @@ $(document).ready(function () {
 
     let searchTimer;
 
-    // Fungsi memuat hasil kursus
-    function loadCourses(url = '{{ route('courses.index') }}') {
+    // Route utama tanpa prefix admin.
+    const indexUrl = @json(route('courses.index'));
+
+    // Memuat hasil kursus.
+    function loadCourses(url = indexUrl) {
 
         const q = $('#live-search').val();
         const status = $('#status-filter').val();
 
-        $.get(url, {
-            q: q,
-            status: status,
-            partial: 1
-        })
+        $.ajax({
+            url: url,
+            type: 'GET',
 
-        .done(function (html) {
+            data: {
+                q: q,
+                status: status,
+                partial: 1
+            },
 
-            $('#course-results').replaceWith(html);
+            success: function (html) {
 
-        })
+                $('#course-results').replaceWith(html);
 
-        .fail(function () {
+            },
 
-            console.error('Gagal memuat hasil course.');
+            error: function (xhr) {
 
+                console.error(
+                    'Gagal memuat kursus:',
+                    xhr.responseText
+                );
+
+            }
         });
-
     }
 
-
-    // LANGKAH 10: LIVE SEARCH DEBOUNCE 300 MS
+    // Pencarian saat mengetik.
     $(document).on('input', '#live-search', function () {
 
         clearTimeout(searchTimer);
 
         searchTimer = setTimeout(function () {
 
-            loadCourses();
+            loadCourses(indexUrl);
 
         }, 300);
 
     });
 
-
-    // FILTER STATUS AJAX
+    // Filter berdasarkan status.
     $(document).on('change', '#status-filter', function () {
 
-        loadCourses();
+        loadCourses(indexUrl);
 
     });
 
-
-    // LANGKAH 11: AJAX PAGINATION
-    $(document).on('click', '#course-results .pagination a', function (e) {
+    // Tombol Cari dan Enter.
+    $('#course-filter-form').on('submit', function (e) {
 
         e.preventDefault();
 
-        const url = $(this).attr('href');
+        clearTimeout(searchTimer);
 
-        const q = $('#live-search').val();
-
-        const status = $('#status-filter').val();
-
-        $.get(url, {
-            q: q,
-            status: status,
-            partial: 1
-        })
-
-        .done(function (html) {
-
-            $('#course-results').replaceWith(html);
-
-        })
-
-        .fail(function () {
-
-            console.error('Gagal memuat halaman kursus.');
-
-        });
+        loadCourses(indexUrl);
 
     });
+
+    // AJAX Pagination.
+    $(document).on(
+        'click',
+        '#course-results .pagination a',
+        function (e) {
+
+            e.preventDefault();
+
+            const url = $(this).attr('href');
+
+            if (url) {
+                loadCourses(url);
+            }
+
+        }
+    );
 
 });
 </script>
