@@ -1,0 +1,28 @@
+KURSUSKU - PERBAIKAN IKON DAN AUDIT LOGS
+
+Perubahan yang dilakukan:
+1. Login tidak diubah.
+2. Dashboard tidak diubah.
+3. Navigasi Audit Logs ditambahkan di bagian atas, berdampingan dengan Profil
+   (hanya tampil untuk admin dan operator).
+4. Ikon kursus ditampilkan tepat di samping kode kursus pada tabel.
+5. Ikon gambar Web, PHP, Laravel, dan UI tetap menggunakan aset yang sudah ada.
+   Kursus lain memakai ikon emoji berdasarkan kode/nama kursus.
+
+Cara memasang:
+1. Ekstrak ZIP ini.
+2. Buka folder kursusku hasil ekstrak.
+3. Salin/replace isi folder tersebut ke folder proyek Laravel KursusKu Anda.
+   Sebaiknya backup proyek terlebih dahulu.
+4. Buka terminal di folder proyek, jalankan:
+      php artisan optimize:clear
+5. Jalankan kembali Laravel:
+      php artisan serve
+6. Login sebagai admin/operator. Tautan Audit Logs ada di navbar dekat Profil.
+7. Buka Daftar Kursus untuk melihat ikon di samping kode.
+
+Catatan:
+- ZIP ini mempertahankan file login dan dashboard dari ZIP KursusKu yang menjadi dasar.
+- Route audit-logs.index dan AuditLogController sudah ada di proyek sumber.
+- Jika menu Audit Logs tidak terlihat, pastikan akun yang dipakai memiliki role
+  admin atau operator.

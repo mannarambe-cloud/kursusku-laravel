@@ -48,9 +48,16 @@
             {{-- PROFIL DAN LOGOUT JIKA SUDAH MASUK --}}
             @auth
 
+                @if (in_array(auth()->user()->role ?? '', ['admin', 'operator']))
+                    <a href="{{ route('audit-logs.index') }}"
+                       class="{{ request()->routeIs('audit-logs.*') ? 'active' : '' }}">
+                        <span aria-hidden="true">📋</span> Audit Logs
+                    </a>
+                @endif
+
                 <a href="{{ route('profile.index') }}"
                    class="{{ request()->routeIs('profile.*') ? 'active' : '' }}">
-                    Profil
+                    <span aria-hidden="true">👤</span> Profil
                 </a>
 
                 <form action="{{ route('logout') }}" method="POST">

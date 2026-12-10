@@ -142,6 +142,24 @@
     </div>
 
 
+    {{-- MENU AUDIT LOG DAN ANALYTICS --}}
+    <div class="row g-3 mt-1">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100"><div class="card-body">
+                <h5 class="fw-bold">Audit Log Aktivitas</h5>
+                <p class="text-muted">Lihat riwayat CREATE, UPDATE, dan DELETE pada data sistem.</p>
+                <a href="{{ route('audit-logs.index') }}" class="btn btn-primary">Buka Audit Log</a>
+            </div></div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100"><div class="card-body">
+                <h5 class="fw-bold">Advanced Analytics</h5>
+                <p class="text-muted">Lihat KPI, enrollment per kursus, dan tren pendaftaran.</p>
+                <a href="{{ route('analytics.index') }}" class="btn btn-primary">Buka Analytics</a>
+            </div></div>
+        </div>
+    </div>
+
     {{-- INFORMASI AKUN --}}
     <div class="card shadow-sm border-0 mt-4">
         <div class="card-body p-4">

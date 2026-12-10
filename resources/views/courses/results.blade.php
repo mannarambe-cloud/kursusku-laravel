@@ -1,3 +1,4 @@
+<style>.course-icon-wrap{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(145deg,#f0eaff,#e1d5ff);overflow:hidden}.course-icon-img{width:100%;height:100%;object-fit:cover}.course-icon-emoji{font-size:23px;line-height:1}</style>
 <div id="course-results">
 
     <div class="card shadow-sm">
@@ -8,7 +9,7 @@
 
                     <thead class="table-light">
                         <tr>
-                            <th>Kode</th>
+                            <th>Kode Kursus</th>
                             <th>Nama</th>
                             <th>Status</th>
                             <th>Aksi</th>
@@ -18,7 +19,12 @@
                     <tbody>
                         @forelse ($courses as $course)
                             <tr>
-                                <td>{{ $course->code }}</td>
+                                <td>
+                                    <div class="d-inline-flex align-items-center gap-2">
+                                        @include('courses._icon', ['course' => $course])
+                                        <span class="fw-semibold">{{ $course->code }}</span>
+                                    </div>
+                                </td>
                                 <td>{{ $course->name }}</td>
 
                                 <td>

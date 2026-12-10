@@ -1,127 +1,31 @@
 <div id="course-results">
-
-    <div class="card shadow-sm">
-
-        <div class="card-body p-0">
-
-            <div class="table-responsive">
-
-                <table class="table table-striped table-hover mb-0">
-
-                    <thead class="table-light">
-                        <tr>
-                            <th>Kode</th>
-                            <th>Nama</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @forelse ($courses as $course)
-
-                            <tr>
-
-                                <td>{{ $course->code }}</td>
-
-                                <td>{{ $course->name }}</td>
-
-                                <td>
-
-                                    @if ($course->status === 'open')
-
-                                        <span class="badge bg-success">
-                                            Open
-                                        </span>
-
-                                    @elseif ($course->status === 'closed')
-
-                                        <span class="badge bg-danger">
-                                            Closed
-                                        </span>
-
-                                    @else
-
-                                        <span class="badge bg-secondary">
-                                            {{ ucfirst($course->status) }}
-                                        </span>
-
-                                    @endif
-
-                                </td>
-
-                                <td>
-
-                                    <div class="d-flex gap-1 flex-wrap">
-
-                                        {{-- Detail --}}
-                                        <a href="{{ route('courses.show', $course) }}"
-                                           class="btn btn-sm btn-outline-primary">
-                                            Detail
-                                        </a>
-
-                                        {{-- Edit --}}
-                                        <a href="{{ route('courses.edit', $course) }}"
-                                           class="btn btn-sm btn-outline-warning">
-                                            Edit
-                                        </a>
-
-                                        {{-- Hapus khusus admin --}}
-                                        @if (auth()->user()->role === 'admin')
-
-                                            <form method="POST"
-                                                  action="{{ route('courses.destroy', $course) }}"
-                                                  onsubmit="return confirm('Apakah kamu yakin ingin menghapus kursus ini?')">
-
-                                                @csrf
-                                                @method('DELETE')
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-outline-danger">
-                                                    Hapus
-                                                </button>
-
-                                            </form>
-
-                                        @endif
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-                        @empty
-
-                            <tr>
-
-                                <td colspan="4"
-                                    class="text-center text-muted py-4">
-
-                                    Tidak ada kursus yang sesuai pencarian atau filter.
-
-                                </td>
-
-                            </tr>
-
-                        @endforelse
-
-                    </tbody>
-
-                </table>
-
+    <div class="row g-3">
+        @forelse($courses as $course)
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100 border-0 shadow-sm overflow-hidden">
+                    @if($course->cover_image)
+                        <img src="{{ asset('storage/'.$course->cover_image) }}" alt="Cover {{ $course->name }}" style="height:170px;width:100%;object-fit:cover">
+                    @else
+                        <div class="d-flex align-items-center justify-content-center text-white position-relative" style="height:170px;background:radial-gradient(circle at 25% 20%,#9b7ae5 0,#7041c5 42%,#29145f 100%)"><div class="text-center"><div style="font-size:42px;line-height:1.2">@include('courses._icon', ['course' => $course])</div><span class="d-block fs-3 fw-bold mt-2">{{ $course->code }}</span></div></div>
+                    @endif
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            @include('courses._icon', ['course' => $course])
+                            <span class="badge text-bg-light">{{ $course->code }}</span>
+                            <span class="badge ms-auto {{ $course->status==='open'?'text-bg-success':($course->status==='closed'?'text-bg-danger':'text-bg-secondary') }}">{{ ucfirst($course->status) }}</span>
+                        </div>
+                        <h2 class="h5 fw-bold">{{ $course->name }}</h2>
+                        <p class="text-muted small flex-grow-1">{{ \Illuminate\Support\Str::limit($course->description ?: 'Belum ada deskripsi.', 110) }}</p>
+                        <div class="small text-muted mb-3">Rp {{ number_format($course->fee,0,',','.') }} · {{ $course->enrollments_count ?? $course->enrollments()->count() }} pendaftar</div>
+                        <div class="d-flex gap-2 flex-wrap"><a href="{{ route('courses.show',$course) }}" class="btn btn-sm btn-primary">Detail</a><a href="{{ route('courses.edit',$course) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                        @if(auth()->user()?->role==='admin')<form method="POST" action="{{ route('courses.destroy',$course) }}" onsubmit="return confirm('Hapus kursus ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Hapus</button></form>@endif
+                        </div>
+                    </div>
+                </div>
             </div>
-
-            {{-- Pagination --}}
-            <div class="course-pagination p-3">
-
-                {{ $courses->withQueryString()->links('pagination::bootstrap-5') }}
-
-            </div>
-
-        </div>
-
+        @empty
+            <div class="col-12"><div class="alert alert-light text-center">Belum ada kursus yang sesuai dengan pencarian.</div></div>
+        @endforelse
     </div>
-
+    <div class="d-flex justify-content-center mt-4">{{ $courses->withQueryString()->links('pagination::bootstrap-5') }}</div>
 </div>

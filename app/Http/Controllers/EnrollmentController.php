@@ -275,7 +275,23 @@ class EnrollmentController extends Controller
 
 
     // ==========================================
-    // 6. MENGHAPUS ENROLLMENT
+    // 6. UPDATE STATUS ENROLLMENT
+    // ==========================================
+
+    public function update(Request $request, Enrollment $enrollment)
+    {
+        $data = $request->validate([
+            'status' => ['required', 'string', 'in:registered,paid,cancelled,completed'],
+        ]);
+
+        $enrollment->update($data);
+
+        return redirect()->route('enrollments.index')
+            ->with('success', 'Status pendaftaran berhasil diperbarui.');
+    }
+
+    // ==========================================
+    // 7. MENGHAPUS ENROLLMENT
     // ==========================================
 
     public function destroy(Enrollment $enrollment)

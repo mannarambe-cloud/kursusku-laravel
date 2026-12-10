@@ -13,6 +13,12 @@
 
     {{-- CSS KUSTOM --}}
     <link href="{{ asset('css/style.css') }}" rel="stylesheet">
+<style>
+        :root { --bs-primary: #7041c5; --bs-primary-rgb: 112,65,197; }
+        .btn-primary { --bs-btn-bg:#7041c5; --bs-btn-border-color:#7041c5; --bs-btn-hover-bg:#512b9c; --bs-btn-hover-border-color:#512b9c; --bs-btn-active-bg:#512b9c; --bs-btn-active-border-color:#512b9c; }
+        .text-purple { color:#512b9c; }
+        .form-control:focus, .form-select:focus { border-color:#9872df; box-shadow:0 0 0 .25rem rgba(112,65,197,.18); }
+    </style>
 </head>
 
 <body class="bg-light">

@@ -224,6 +224,7 @@
                         <th>Course</th>
                         <th>Start Date</th>
                         <th>Status</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
 
@@ -253,11 +254,25 @@
                                     {{ ucfirst(str_replace('_', ' ', $enrollment->status)) }}
                                 </span>
                             </td>
+                            <td>
+                                @if(auth()->user()?->role === 'admin' || auth()->user()?->role === 'operator')
+                                    <form method="POST" action="{{ route('enrollments.update', $enrollment) }}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                                        @csrf
+                                        @method('PUT')
+                                        <select name="status" aria-label="Status enrollment" style="padding:7px;border:1px solid #ddd;border-radius:7px">
+                                            @foreach(['registered'=>'Registered','paid'=>'Paid','cancelled'=>'Cancelled','completed'=>'Completed'] as $value=>$label)
+                                                <option value="{{ $value }}" @selected($enrollment->status === $value)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="submit" class="btn-tambah" style="border:0;cursor:pointer">Simpan</button>
+                                    </form>
+                                @endif
+                            </td>
                         </tr>
 
                     @empty
                         <tr>
-                            <td colspan="5" class="empty">
+                            <td colspan="6" class="empty">
                                 📭 Belum ada enrollment.
                                 <br><br>
                                 Silakan tambahkan enrollment baru.

@@ -30,12 +30,12 @@
     }
 
     .course-pagination .page-link:hover {
-        background: #0d6efd;
+        background: #7041c5;
         color: white;
     }
 
     .course-pagination .page-item.active .page-link {
-        background: #0d6efd;
+        background: #7041c5;
         color: white;
     }
 
@@ -43,6 +43,11 @@
         color: #aaa;
         background: #f5f5f5;
     }
+
+    .course-icon-wrap{width:42px;height:42px;flex:0 0 42px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(145deg,#f0eaff,#e1d5ff);box-shadow:0 4px 12px rgba(91,33,182,.12);overflow:hidden}
+    .course-icon-img{width:100%;height:100%;object-fit:cover}
+    .course-icon-emoji{font-size:23px;line-height:1}
+
 </style>
 
 <div class="container py-4">

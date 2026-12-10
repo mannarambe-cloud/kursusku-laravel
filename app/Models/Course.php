@@ -9,20 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Course extends Model
 {
     protected $fillable = [
-        'code',
-        'name',
-        'description',
-        'fee',
-        'quota',
-        'start_date',
-        'status',
+        'code', 'name', 'description', 'fee', 'quota', 'start_date', 'status',
+        'cover_image', 'icon_image', 'intro_video',
     ];
 
     protected function casts(): array
     {
-        return [
-            'start_date' => 'date',
-        ];
+        return ['start_date' => 'date'];
     }
 
     public function enrollments(): HasMany
@@ -32,13 +25,7 @@ class Course extends Model
 
     public function participants(): BelongsToMany
     {
-        return $this->belongsToMany(
-            Participant::class,
-            'enrollments',
-            'course_id',
-            'participant_id'
-        )
-        ->withPivot('status')
-        ->withTimestamps();
+        return $this->belongsToMany(Participant::class, 'enrollments', 'course_id', 'participant_id')
+            ->withPivot('status')->withTimestamps();
     }
 }

@@ -12,107 +12,66 @@ use Illuminate\Validation\ValidationException;
 
 class PublicRegistrationController extends Controller
 {
-    // =====================================
-    // HALAMAN PENDAFTARAN COURSE
-    // =====================================
-
+    // Menampilkan form pendaftaran
     public function create()
     {
-        $courses = Course::where('status', 'open')
-            ->orderBy('name')
-            ->get();
+        $courses = Course::where('status', 'open')->get();
 
-        return view(
-            'public-registration.create',
-            compact('courses')
-        );
+        return view('public-registration.create', compact('courses'));
     }
 
-
-    // =====================================
-    // PROSES PENDAFTARAN COURSE
-    // =====================================
-
+    // Menyimpan pendaftaran
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'course_id' => [
-                'required',
-                'exists:courses,id',
-            ],
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'email' => [
-                'required',
-                'email',
-                'max:255',
-            ],
-            'phone' => [
-                'nullable',
-                'string',
-                'max:20',
-            ],
-            'photo' => [
-                'nullable',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:2048',
-            ],
+            'course_id' => 'required|exists:courses,id',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:20',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $photoPath = null;
 
-        // Upload foto jika tersedia
         if ($request->hasFile('photo')) {
             $photoPath = $request->file('photo')
                 ->store('participants', 'public');
         }
 
         try {
-
             DB::transaction(function () use (
                 $validated,
                 $photoPath
             ) {
-
-                // Memastikan Course masih tersedia
-                $course = Course::where(
-                    'id',
-                    $validated['course_id']
-                )
+                // Pastikan Course masih open
+                $course = Course::where('id', $validated['course_id'])
                     ->lockForUpdate()
                     ->first();
 
                 if (!$course || $course->status !== 'open') {
                     throw ValidationException::withMessages([
-                        'course_id' => 'Course sudah ditutup atau tidak tersedia.',
+                        'course_id' => 'Course sudah ditutup atau tidak tersedia.'
                     ]);
                 }
 
-                // Mencari Participant berdasarkan email
+                // Cari Participant berdasarkan email
                 $participant = Participant::where(
                     'email',
                     $validated['email']
                 )->first();
 
-                // Membuat Participant baru jika belum ada
+                // Jika belum ada, buat Participant baru
                 if (!$participant) {
-
                     $participant = Participant::create([
                         'name' => $validated['name'],
                         'email' => $validated['email'],
                         'phone' => $validated['phone'] ?? null,
                         'photo' => $photoPath,
                     ]);
-
                 } else {
-
-                    // Memperbarui foto jika mengunggah foto baru
+                    // Gunakan Participant lama.
+                    // Perbarui foto jika pengunjung mengunggah foto baru.
                     if ($photoPath) {
-
                         $oldPhoto = $participant->photo;
 
                         $participant->update([
@@ -120,48 +79,39 @@ class PublicRegistrationController extends Controller
                         ]);
 
                         if ($oldPhoto) {
-                            Storage::disk('public')
-                                ->delete($oldPhoto);
+                            Storage::disk('public')->delete($oldPhoto);
                         }
                     }
                 }
 
-                // Memeriksa pendaftaran ganda
+                // Cek pendaftaran ganda
                 $alreadyRegistered = Enrollment::where(
                     'participant_id',
                     $participant->id
-                )
-                    ->where(
-                        'course_id',
-                        $course->id
-                    )
-                    ->exists();
+                )->where(
+                    'course_id',
+                    $course->id
+                )->exists();
 
                 if ($alreadyRegistered) {
                     throw ValidationException::withMessages([
-                        'course_id' => 'Anda sudah terdaftar pada Course ini.',
+                        'course_id' => 'Anda sudah terdaftar pada Course ini.'
                     ]);
                 }
 
-                // Menyimpan Enrollment
+                // Simpan Enrollment
                 Enrollment::create([
                     'participant_id' => $participant->id,
                     'course_id' => $course->id,
                     'status' => 'pending',
                 ]);
-
             });
 
             return redirect()
-                ->route('public.register')
-                ->with(
-                    'success',
-                    'Pendaftaran berhasil dikirim!'
-                );
+                ->route('public-registration.create')
+                ->with('success', 'Pendaftaran berhasil dikirim!');
 
         } catch (\Throwable $e) {
-
-            // Menghapus foto jika proses gagal
             if ($photoPath) {
                 Storage::disk('public')->delete($photoPath);
             }

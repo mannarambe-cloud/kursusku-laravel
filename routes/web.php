@@ -9,6 +9,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\EnrollmentController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AnalyticsController;
 
 
 // ==================================================
@@ -92,31 +94,41 @@ Route::middleware('auth')->group(function () {
 
 
         // ------------------------------------------
+        // AUDIT LOG
+        // ------------------------------------------
+
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])
+            ->name('audit-logs.index');
+
+
+        // ------------------------------------------
+        // ANALYTICS DASHBOARD
+        // ------------------------------------------
+
+        Route::get('/analytics', [AnalyticsController::class, 'index'])
+            ->name('analytics.index');
+
+
+        // ------------------------------------------
         // KELOLA COURSE
         // ADMIN DAN OPERATOR
         // ------------------------------------------
 
-        // Menampilkan semua course
         Route::get('/courses', [CourseController::class, 'index'])
             ->name('courses.index');
 
-        // Form tambah course
         Route::get('/courses/create', [CourseController::class, 'create'])
             ->name('courses.create');
 
-        // Menyimpan course baru
         Route::post('/courses', [CourseController::class, 'store'])
             ->name('courses.store');
 
-        // Menampilkan detail course
         Route::get('/courses/{course}', [CourseController::class, 'show'])
             ->name('courses.show');
 
-        // Form edit course
         Route::get('/courses/{course}/edit', [CourseController::class, 'edit'])
             ->name('courses.edit');
 
-        // Memperbarui course
         Route::put('/courses/{course}', [CourseController::class, 'update'])
             ->name('courses.update');
 
@@ -143,6 +155,9 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/enrollments/admin', [EnrollmentController::class, 'storeAdmin'])
             ->name('enrollments.admin.store');
+
+        Route::put('/enrollments/{enrollment}', [EnrollmentController::class, 'update'])
+            ->name('enrollments.update');
 
     });
 
@@ -175,7 +190,6 @@ Route::middleware('auth')->group(function () {
 
         Route::delete('/enrollments/{enrollment}', [EnrollmentController::class, 'destroy'])
             ->name('enrollments.destroy');
-
 
     });
 
